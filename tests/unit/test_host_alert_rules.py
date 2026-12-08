@@ -83,8 +83,11 @@ def test_annotations_name_the_unit_mountpoint_and_value():
     rules = _rules()
     disk_warning, memory_critical = rules[0], rules[3]
     assert disk_warning["annotations"] == {
-        "summary": "Disk usage above 80% on {{ $labels.juju_unit }} ({{ $labels.mountpoint }})",
+        "summary": "[GRA-0028] Disk usage above 80% on {{ $labels.juju_unit }} ({{ $labels.mountpoint }})",
         "description": '{{ $labels.mountpoint }} on {{ $labels.juju_unit }} is {{ $value | printf "%.1f" }}% full.',
+        "runbook_url": (
+            "https://docs.internal.dwellir.com/docs/operations/grafana_alert_runbooks/gra_0028_host_disk_usage"
+        ),
     }
     assert memory_critical["annotations"] == {
         "summary": "Memory usage above 90% on {{ $labels.juju_unit }}",
@@ -100,3 +103,14 @@ def test_model_uuid_and_principal_are_json_escaped_in_matchers():
 
 def test_groups_pass_the_backend_rule_schema():
     assert validate_rule_groups(build_host_alert_rule_groups(model_uuid=MODEL_UUID, principal_application="polkadot"))
+
+
+def test_only_disk_rules_link_to_the_disk_runbook():
+    for rule in _rules():
+        annotations = rule["annotations"]
+        if rule["alert"].startswith("HostDiskUsage"):
+            assert annotations["runbook_url"].endswith("/gra_0028_host_disk_usage")
+            assert annotations["summary"].startswith("[GRA-0028] ")
+        else:
+            assert "runbook_url" not in annotations
+            assert "GRA-" not in annotations["summary"]

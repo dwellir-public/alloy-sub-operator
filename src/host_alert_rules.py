@@ -13,6 +13,12 @@ HOST_ALERT_GROUP_SUFFIX = "host-metrics"
 HOST_USAGE_WARNING_PERCENT = 80
 HOST_USAGE_CRITICAL_PERCENT = 90
 HOST_ALERT_FOR = "5m"
+# Registered in the Dwellir Grafana alert runbook registry. The ID prefixes the
+# summary so a responder can find the page when the link is not rendered.
+HOST_DISK_RUNBOOK_ID = "GRA-0028"
+HOST_DISK_RUNBOOK_URL = (
+    "https://docs.internal.dwellir.com/docs/operations/grafana_alert_runbooks/gra_0028_host_disk_usage"
+)
 # node_exporter already drops most pseudo filesystems; tmpfs mounts such as
 # /run survive its defaults and squashfs snaps are always 100% full.
 HOST_DISK_FSTYPE_EXCLUDE = "tmpfs|devtmpfs|overlay|squashfs|iso9660|ramfs"
@@ -28,8 +34,12 @@ def _usage_rule(
     severity: str,
     summary: str,
     description: str,
+    runbook_url: str | None = None,
 ) -> dict[str, object]:
     """Build one alerting rule that fires when a usage percentage exceeds a threshold."""
+    annotations = {"summary": summary, "description": description}
+    if runbook_url:
+        annotations["runbook_url"] = runbook_url
     return {
         "alert": alert,
         "expr": f"{usage_expr} > {threshold}",
@@ -37,7 +47,7 @@ def _usage_rule(
         # Only severity: the scraped series already carry the principal's Juju
         # topology, and a rule label would override it on every alert.
         "labels": {"severity": severity},
-        "annotations": {"summary": summary, "description": description},
+        "annotations": annotations,
     }
 
 
@@ -72,8 +82,10 @@ def build_host_alert_rule_groups(*, model_uuid: str, principal_application: str)
                 disk_usage,
                 threshold,
                 severity,
-                f"Disk usage above {threshold}% on {{{{ $labels.juju_unit }}}} ({{{{ $labels.mountpoint }}}})",
+                f"[{HOST_DISK_RUNBOOK_ID}] Disk usage above {threshold}% on {{{{ $labels.juju_unit }}}}"
+                " ({{ $labels.mountpoint }})",
                 _DISK_DESCRIPTION,
+                runbook_url=HOST_DISK_RUNBOOK_URL,
             )
         )
     for severity, threshold in (("warning", HOST_USAGE_WARNING_PERCENT), ("critical", HOST_USAGE_CRITICAL_PERCENT)):
