@@ -455,10 +455,9 @@ named `<model-uuid>-<principal application>-host-metrics` (for example
   namespace, which rejects duplicate group names. Deploy one alloy-sub
   application per principal application: two attached to the same principal
   would scrape each host twice and publish the same group name.
-- The disk alerts link to runbook
-  [GRA-0028](https://docs.internal.dwellir.com/docs/operations/grafana_alert_runbooks/gra_0028_host_disk_usage)
-  through their `runbook_url` annotation, and their summary starts with
-  `[GRA-0028]`. The memory alerts have no runbook yet.
+- The disk alerts link to the
+  [host disk usage runbook](docs/runbooks/host-disk-usage.md) through their
+  `runbook_url` annotation. The memory alerts have no runbook yet.
 - Warning and critical both fire above 90%. Silence the warning with an
   Alertmanager inhibition rule if you only want one notification.
 - Rules travel only on `send-remote-write`; Grafana Cloud forwarding via
