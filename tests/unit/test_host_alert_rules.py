@@ -6,7 +6,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from alert_rules import validate_rule_groups
 from config_builder import HOST_METRICS_JOB_LABEL
-from host_alert_rules import build_host_alert_rule_groups
+from host_alert_rules import (
+    HOST_DISK_RUNBOOK_PATH,
+    HOST_DISK_RUNBOOK_URL,
+    build_host_alert_rule_groups,
+)
 
 MODEL_UUID = "00000000-0000-4000-8000-000000000222"
 # The series carry the principal's topology, so each alloy-sub application alerts only on
@@ -85,6 +89,7 @@ def test_annotations_name_the_unit_mountpoint_and_value():
     assert disk_warning["annotations"] == {
         "summary": "Disk usage above 80% on {{ $labels.juju_unit }} ({{ $labels.mountpoint }})",
         "description": '{{ $labels.mountpoint }} on {{ $labels.juju_unit }} is {{ $value | printf "%.1f" }}% full.',
+        "runbook_url": HOST_DISK_RUNBOOK_URL,
     }
     assert memory_critical["annotations"] == {
         "summary": "Memory usage above 90% on {{ $labels.juju_unit }}",
@@ -100,3 +105,22 @@ def test_model_uuid_and_principal_are_json_escaped_in_matchers():
 
 def test_groups_pass_the_backend_rule_schema():
     assert validate_rule_groups(build_host_alert_rule_groups(model_uuid=MODEL_UUID, principal_application="polkadot"))
+
+
+def test_only_disk_rules_link_to_the_disk_runbook():
+    for rule in _rules():
+        annotations = rule["annotations"]
+        if rule["alert"].startswith("HostDiskUsage"):
+            assert annotations["runbook_url"] == HOST_DISK_RUNBOOK_URL
+        else:
+            assert "runbook_url" not in annotations
+
+
+def test_disk_runbook_link_points_at_a_file_in_this_repository():
+    """The link must work for every operator of the charm, so it targets the public repository."""
+    prefix = "https://github.com/dwellir-public/alloy-sub-operator/blob/main/"
+    assert HOST_DISK_RUNBOOK_URL == prefix + HOST_DISK_RUNBOOK_PATH
+    runbook = Path(__file__).resolve().parents[2] / HOST_DISK_RUNBOOK_PATH
+    text = runbook.read_text(encoding="utf-8")
+    assert "HostDiskUsageWarning" in text
+    assert "HostDiskUsageCritical" in text

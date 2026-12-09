@@ -13,6 +13,10 @@ HOST_ALERT_GROUP_SUFFIX = "host-metrics"
 HOST_USAGE_WARNING_PERCENT = 80
 HOST_USAGE_CRITICAL_PERCENT = 90
 HOST_ALERT_FOR = "5m"
+# The runbook ships in this repository so that every operator of the charm can
+# open it. A unit test checks that the linked file exists.
+HOST_DISK_RUNBOOK_PATH = "docs/runbooks/host-disk-usage.md"
+HOST_DISK_RUNBOOK_URL = "https://github.com/dwellir-public/alloy-sub-operator/blob/main/" + HOST_DISK_RUNBOOK_PATH
 # node_exporter already drops most pseudo filesystems; tmpfs mounts such as
 # /run survive its defaults and squashfs snaps are always 100% full.
 HOST_DISK_FSTYPE_EXCLUDE = "tmpfs|devtmpfs|overlay|squashfs|iso9660|ramfs"
@@ -28,8 +32,12 @@ def _usage_rule(
     severity: str,
     summary: str,
     description: str,
+    runbook_url: str | None = None,
 ) -> dict[str, object]:
     """Build one alerting rule that fires when a usage percentage exceeds a threshold."""
+    annotations = {"summary": summary, "description": description}
+    if runbook_url:
+        annotations["runbook_url"] = runbook_url
     return {
         "alert": alert,
         "expr": f"{usage_expr} > {threshold}",
@@ -37,7 +45,7 @@ def _usage_rule(
         # Only severity: the scraped series already carry the principal's Juju
         # topology, and a rule label would override it on every alert.
         "labels": {"severity": severity},
-        "annotations": {"summary": summary, "description": description},
+        "annotations": annotations,
     }
 
 
@@ -74,6 +82,7 @@ def build_host_alert_rule_groups(*, model_uuid: str, principal_application: str)
                 severity,
                 f"Disk usage above {threshold}% on {{{{ $labels.juju_unit }}}} ({{{{ $labels.mountpoint }}}})",
                 _DISK_DESCRIPTION,
+                runbook_url=HOST_DISK_RUNBOOK_URL,
             )
         )
     for severity, threshold in (("warning", HOST_USAGE_WARNING_PERCENT), ("critical", HOST_USAGE_CRITICAL_PERCENT)):
