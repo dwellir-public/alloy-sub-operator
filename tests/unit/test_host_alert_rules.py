@@ -9,6 +9,7 @@ from alert_rules import validate_rule_groups
 from config_builder import HOST_METRICS_JOB_LABEL
 from host_alert_rules import (
     HOST_DISK_FSTYPE_EXCLUDE,
+    HOST_DISK_MOUNTPOINT_EXCLUDE,
     HOST_DISK_RUNBOOK_PATH,
     HOST_DISK_RUNBOOK_URL,
     build_host_alert_rule_groups,
@@ -24,7 +25,8 @@ MODEL_UUID = "00000000-0000-4000-8000-000000000222"
 BASE_MATCHER = f'job="integrations/unix",juju_model_uuid="{MODEL_UUID}",juju_application="polkadot"'
 # The matcher is a PromQL string literal, so the regex backslash is doubled in the expression.
 DISK_MATCHER = (
-    f'{BASE_MATCHER},fstype!~"tmpfs|devtmpfs|overlay|squashfs|fuse\\\\.snapfuse|fuse\\\\.squashfuse|iso9660|ramfs"'
+    f'{BASE_MATCHER},fstype!~"tmpfs|devtmpfs|overlay|squashfs|fuse\\\\.snapfuse|fuse\\\\.squashfuse|iso9660|ramfs",'
+    'mountpoint!~"/snap/.*"'
 )
 
 
@@ -64,6 +66,15 @@ def test_disk_rules_skip_snap_images_however_they_are_mounted():
         assert excluded.fullmatch(fstype), fstype
     for fstype in ("ext4", "xfs", "zfs", "btrfs", "fuse.lxcfs", "fuseXsnapfuse"):
         assert not excluded.fullmatch(fstype), fstype
+
+
+def test_disk_rules_skip_everything_mounted_under_snap():
+    """The mountpoint filter catches a snap image whatever filesystem type it reports."""
+    excluded = re.compile(HOST_DISK_MOUNTPOINT_EXCLUDE)
+    for mountpoint in ("/snap/core22/3129", "/snap/lxd/31333", "/snap/snapd/current"):
+        assert excluded.fullmatch(mountpoint), mountpoint
+    for mountpoint in ("/", "/snap", "/var/snap/lxd/common", "/var/lib/snapd", "/data/snap/db", "/snapshots"):
+        assert not excluded.fullmatch(mountpoint), mountpoint
 
 
 def test_memory_rules_measure_available_over_total():

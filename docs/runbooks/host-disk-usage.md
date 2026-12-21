@@ -32,7 +32,7 @@ them. Host metrics are scraped every 60 seconds, so expect a notification 7 to 8
 filesystem crosses a threshold.
 
 The rules skip the filesystem types `tmpfs`, `devtmpfs`, `overlay`, `squashfs`, `fuse.snapfuse`,
-`fuse.squashfuse`, `iso9660`, and `ramfs`.
+`fuse.squashfuse`, `iso9660`, and `ramfs`, and every mount under `/snap/`.
 
 ### What the alerts do not tell you
 
