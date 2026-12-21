@@ -113,7 +113,9 @@ def _start(relations, **state_kwargs):
 
 
 def test_profiling_only_principal_is_a_valid_pipeline():
-    state_out, builder_cls, _ = _start([_juju_info(), _source_relation(), _sink_relation()])
+    state_out, builder_cls, _ = _start(
+        [_juju_info(), _source_relation(), _sink_relation()], config={"enable-host-metrics": False}
+    )
 
     assert state_out.unit_status == testing.ActiveStatus("Alloy service running; config valid; profiles only")
     kwargs = builder_cls.call_args.kwargs
@@ -127,7 +129,7 @@ def test_profiling_only_principal_is_a_valid_pipeline():
 
 
 def test_profiling_without_send_profiles_status_says_no_sink():
-    state_out, _, _ = _start([_juju_info(), _source_relation()])
+    state_out, _, _ = _start([_juju_info(), _source_relation()], config={"enable-host-metrics": False})
 
     assert state_out.unit_status == testing.ActiveStatus(
         "Alloy service running; config valid; profiles (no send-profiles) only"

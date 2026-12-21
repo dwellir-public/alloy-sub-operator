@@ -407,12 +407,19 @@ juju config alloy-sub log-files=''
 
 ## Host metrics
 
-Set `enable-host-metrics=true` to collect host-level metrics, labelled with the
-principal's Juju topology so they attribute to the correct unit:
+Host-level metrics are collected by default (`enable-host-metrics=true`),
+labelled with the principal's Juju topology so they attribute to the correct
+unit. The default collectors emit roughly a thousand series per host; turn them
+off where remote write volume is a concern:
 
 ```bash
-juju config alloy-sub enable-host-metrics=true
+juju config alloy-sub enable-host-metrics=false
 ```
+
+Refreshing from a revision where the option defaulted to `false` turns host
+metrics and the host alerts on, unless the application has the option set to
+`false` explicitly. Juju treats a value equal to the old default as unset, so
+set it again after the refresh if you want it to stay off.
 
 Alloy collects these itself, so nothing is installed on the machine and no port
 is opened. Any node-exporter already on the host is left alone.

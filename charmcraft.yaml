@@ -91,10 +91,10 @@ config:
         labels. This job scrapes every 60s regardless of global_scrape_interval.
         When enabled, the leader also publishes host disk and memory usage alert
         rules (80% warning, 90% critical) over send-remote-write.
-        Default collectors emit roughly a thousand series per host, so leave this
+        Default collectors emit roughly a thousand series per host, so turn this
         off where remote write volume is a concern.
       type: boolean
-      default: false
+      default: true
     profiles_scrape_interval:
       description: |
         How often Alloy pulls each pprof profile from profiling-source targets,

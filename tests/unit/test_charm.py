@@ -384,6 +384,7 @@ def test_start_waits_for_required_relations_when_missing():
 def test_start_waits_for_machine_observability_relation():
     ctx = testing.Context(AlloySubCharm)
     state = testing.State(
+        config={"enable-host-metrics": False},
         relations=[
             testing.SubordinateRelation(
                 "juju-info",
@@ -396,7 +397,7 @@ def test_start_waits_for_machine_observability_relation():
                 remote_app_name="loki",
                 remote_app_data={"url": LOKI_URL},
             ),
-        ]
+        ],
     )
 
     with (
@@ -1494,7 +1495,14 @@ def test_enable_host_metrics_labels_them_with_juju_topology():
     assert '    replacement  = "polkadot/0"' in config
 
 
-def test_host_metrics_off_by_default_renders_no_exporter():
+def test_host_metrics_on_by_default_renders_the_exporter():
+    state = _host_metrics_state(enabled=True)
+    _, config = _run_and_capture_config(testing.State(relations=state.relations))
+
+    assert 'prometheus.exporter.unix "node" {' in config
+
+
+def test_host_metrics_disabled_renders_no_exporter():
     _, config = _run_and_capture_config(_host_metrics_state(enabled=False))
 
     assert "prometheus.exporter.unix" not in config

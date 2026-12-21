@@ -405,7 +405,8 @@ def test_blocked_leader_still_publishes_alert_rules(alloy_marker_dir, monkeypatc
         ),
         remote_write,
     ]
-    state_out, mocks = _run("update_status", testing.State(leader=True, relations=relations), installation="package")
+    state = testing.State(leader=True, relations=relations, config={"enable-host-metrics": False})
+    state_out, mocks = _run("update_status", state, installation="package")
 
     published = json.loads(state_out.get_relation(remote_write.id).local_app_data["alert_rules"])
     assert len(published["groups"]) == 1

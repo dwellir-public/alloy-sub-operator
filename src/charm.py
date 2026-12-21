@@ -1542,7 +1542,7 @@ class AlloySubCharm(ops.CharmBase):
 
     def _host_metrics_enabled(self) -> bool:
         """Return whether host metrics should be collected."""
-        return bool(self.config.get("enable-host-metrics", False))
+        return bool(self.config.get("enable-host-metrics", True))
 
     def _host_alert_rule_groups(self) -> list[dict[str, object]]:
         """Return charm-owned host usage alert groups when host metrics are enabled.

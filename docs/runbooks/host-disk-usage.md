@@ -187,10 +187,11 @@ an expiry that matches the planned change and remove the silence after verificat
 
 ## Turning the alerts on or off
 
-The rules exist only while host metrics are enabled, which is not the default:
+The rules exist only while host metrics are enabled, which is the default. To turn them off:
 
 ```bash
-juju config alloy-sub enable-host-metrics=true
+juju config alloy-sub enable-host-metrics=false
 ```
 
-Setting the option to `false` stops the host metrics and withdraws the rules.
+Setting the option to `false` stops the host metrics and withdraws the rules. Setting it back to
+`true` restores both.
