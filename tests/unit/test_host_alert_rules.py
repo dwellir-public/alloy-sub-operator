@@ -1,3 +1,4 @@
+import re
 import sys
 from pathlib import Path
 
@@ -7,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from alert_rules import validate_rule_groups
 from config_builder import HOST_METRICS_JOB_LABEL
 from host_alert_rules import (
+    HOST_DISK_FSTYPE_EXCLUDE,
     HOST_DISK_RUNBOOK_PATH,
     HOST_DISK_RUNBOOK_URL,
     build_host_alert_rule_groups,
@@ -20,7 +22,10 @@ MODEL_UUID = "00000000-0000-4000-8000-000000000222"
 # Alloy's exporter framework stamps job="integrations/unix" on the targets and the scrape
 # block's job_name never overrides an existing job label, so that is the value to match.
 BASE_MATCHER = f'job="integrations/unix",juju_model_uuid="{MODEL_UUID}",juju_application="polkadot"'
-DISK_MATCHER = f'{BASE_MATCHER},fstype!~"tmpfs|devtmpfs|overlay|squashfs|iso9660|ramfs"'
+# The matcher is a PromQL string literal, so the regex backslash is doubled in the expression.
+DISK_MATCHER = (
+    f'{BASE_MATCHER},fstype!~"tmpfs|devtmpfs|overlay|squashfs|fuse\\\\.snapfuse|fuse\\\\.squashfuse|iso9660|ramfs"'
+)
 
 
 def _rules():
@@ -50,6 +55,15 @@ def test_disk_rules_measure_used_fraction_of_real_filesystems():
     usage = f"100 * (1 - node_filesystem_avail_bytes{{{DISK_MATCHER}}} / node_filesystem_size_bytes{{{DISK_MATCHER}}})"
     assert disk_warning["expr"] == f"{usage} > 80"
     assert disk_critical["expr"] == f"{usage} > 90"
+
+
+def test_disk_rules_skip_snap_images_however_they_are_mounted():
+    """PromQL anchors the regex: a snap mounted through FUSE in an LXD container must match too."""
+    excluded = re.compile(HOST_DISK_FSTYPE_EXCLUDE)
+    for fstype in ("squashfs", "fuse.snapfuse", "fuse.squashfuse", "tmpfs", "overlay"):
+        assert excluded.fullmatch(fstype), fstype
+    for fstype in ("ext4", "xfs", "zfs", "btrfs", "fuse.lxcfs", "fuseXsnapfuse"):
+        assert not excluded.fullmatch(fstype), fstype
 
 
 def test_memory_rules_measure_available_over_total():

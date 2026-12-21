@@ -31,8 +31,8 @@ the metrics backend over the `send-remote-write` relation, and that backend's ru
 them. Host metrics are scraped every 60 seconds, so expect a notification 7 to 8 minutes after a
 filesystem crosses a threshold.
 
-The rules skip the filesystem types `tmpfs`, `devtmpfs`, `overlay`, `squashfs`, `iso9660`, and
-`ramfs`.
+The rules skip the filesystem types `tmpfs`, `devtmpfs`, `overlay`, `squashfs`, `fuse.snapfuse`,
+`fuse.squashfuse`, `iso9660`, and `ramfs`.
 
 ### What the alerts do not tell you
 
