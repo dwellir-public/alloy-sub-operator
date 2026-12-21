@@ -18,8 +18,14 @@ HOST_ALERT_FOR = "5m"
 HOST_DISK_RUNBOOK_PATH = "docs/runbooks/host-disk-usage.md"
 HOST_DISK_RUNBOOK_URL = "https://github.com/dwellir-public/alloy-sub-operator/blob/main/" + HOST_DISK_RUNBOOK_PATH
 # node_exporter already drops most pseudo filesystems; tmpfs mounts such as
-# /run survive its defaults and squashfs snaps are always 100% full.
-HOST_DISK_FSTYPE_EXCLUDE = "tmpfs|devtmpfs|overlay|squashfs|iso9660|ramfs"
+# /run survive its defaults and squashfs snaps are always 100% full. In an
+# unprivileged LXD container snapd mounts snaps through FUSE, so the same
+# read-only images report fuse.snapfuse or fuse.squashfuse instead of squashfs.
+# PromQL anchors the regex, so each of those needs its own alternative.
+HOST_DISK_FSTYPE_EXCLUDE = r"tmpfs|devtmpfs|overlay|squashfs|fuse\.snapfuse|fuse\.squashfuse|iso9660|ramfs"
+# Snap images are also dropped by where they are mounted, so a mount type not
+# listed above cannot bring the alerts back. alloy-vm applies the same filter.
+HOST_DISK_MOUNTPOINT_EXCLUDE = "/snap/.*"
 
 _DISK_DESCRIPTION = '{{ $labels.mountpoint }} on {{ $labels.juju_unit }} is {{ $value | printf "%.1f" }}% full.'
 _MEMORY_DESCRIPTION = '{{ $labels.juju_unit }} is using {{ $value | printf "%.1f" }}% of memory.'
@@ -65,7 +71,10 @@ def build_host_alert_rule_groups(*, model_uuid: str, principal_application: str)
         f"juju_model_uuid={json.dumps(model_uuid)},"
         f"juju_application={json.dumps(principal_application)}"
     )
-    disk_matcher = f"{base_matcher},fstype!~{json.dumps(HOST_DISK_FSTYPE_EXCLUDE)}"
+    disk_matcher = (
+        f"{base_matcher},fstype!~{json.dumps(HOST_DISK_FSTYPE_EXCLUDE)},"
+        f"mountpoint!~{json.dumps(HOST_DISK_MOUNTPOINT_EXCLUDE)}"
+    )
     disk_usage = (
         f"100 * (1 - node_filesystem_avail_bytes{{{disk_matcher}}} / node_filesystem_size_bytes{{{disk_matcher}}})"
     )

@@ -26,7 +26,7 @@ def test_charmcraft_uses_uv_baseline():
 
 
 def test_charmcraft_declares_the_host_metrics_option():
-    """An undeclared option is unsettable, so the charm would read False forever."""
+    """An undeclared option is unsettable, so host metrics could never be turned off."""
     charmcraft = Path("charmcraft.yaml").read_text()
 
     assert "enable-host-metrics:" in charmcraft
@@ -34,11 +34,19 @@ def test_charmcraft_declares_the_host_metrics_option():
     assert "80% warning, 90% critical" in charmcraft
 
 
+def test_host_metrics_are_enabled_by_default():
+    import yaml
+
+    option = yaml.safe_load(Path("charmcraft.yaml").read_text())["config"]["options"]["enable-host-metrics"]
+    assert option["type"] == "boolean"
+    assert option["default"] is True
+
+
 def test_readme_documents_host_metrics():
     readme = Path("README.md").read_text()
 
     assert "## Host metrics" in readme
-    assert "enable-host-metrics=true" in readme
+    assert "enable-host-metrics=false" in readme
     assert "HostDiskUsageWarning" in readme
     assert "HostMemoryUsageCritical" in readme
     assert "send-remote-write" in readme.split("## Host metrics")[1].split("## Validation Flow")[0]

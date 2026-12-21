@@ -20,6 +20,7 @@ def test_send_remote_write_relation_publishes_empty_rule_state_and_standard_meta
     harness.set_leader(True)
     harness.set_model_name(MODEL_NAME)
     harness.set_model_uuid(MODEL_UUID)
+    harness.update_config({"enable-host-metrics": False})
     harness.begin()
 
     juju_info = harness.add_relation("juju-info", "polkadot")

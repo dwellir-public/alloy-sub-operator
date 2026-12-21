@@ -31,8 +31,8 @@ the metrics backend over the `send-remote-write` relation, and that backend's ru
 them. Host metrics are scraped every 60 seconds, so expect a notification 7 to 8 minutes after a
 filesystem crosses a threshold.
 
-The rules skip the filesystem types `tmpfs`, `devtmpfs`, `overlay`, `squashfs`, `iso9660`, and
-`ramfs`.
+The rules skip the filesystem types `tmpfs`, `devtmpfs`, `overlay`, `squashfs`, `fuse.snapfuse`,
+`fuse.squashfuse`, `iso9660`, and `ramfs`, and every mount under `/snap/`.
 
 ### What the alerts do not tell you
 
@@ -187,10 +187,11 @@ an expiry that matches the planned change and remove the silence after verificat
 
 ## Turning the alerts on or off
 
-The rules exist only while host metrics are enabled, which is not the default:
+The rules exist only while host metrics are enabled, which is the default. To turn them off:
 
 ```bash
-juju config alloy-sub enable-host-metrics=true
+juju config alloy-sub enable-host-metrics=false
 ```
 
-Setting the option to `false` stops the host metrics and withdraws the rules.
+Setting the option to `false` stops the host metrics and withdraws the rules. Setting it back to
+`true` restores both.
